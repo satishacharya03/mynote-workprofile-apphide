@@ -1,0 +1,36 @@
+com.workprofile.launcher.app-jetified-core-ktx-1.15.0-0 C:\Users\ASUS\.gradle\caches\8.12\transforms\0b0693d6904886fc7e74a628f79e6d38\transformed\jetified-core-ktx-1.15.0\res
+com.workprofile.launcher.app-lifecycle-runtime-2.6.2-1 C:\Users\ASUS\.gradle\caches\8.12\transforms\15877c7de01cd94f9d1afb1f65f30813\transformed\lifecycle-runtime-2.6.2\res
+com.workprofile.launcher.app-material-1.12.0-2 C:\Users\ASUS\.gradle\caches\8.12\transforms\1cfef90bec87310868ab6d45b6abb5bf\transformed\material-1.12.0\res
+com.workprofile.launcher.app-cardview-1.0.0-3 C:\Users\ASUS\.gradle\caches\8.12\transforms\238d0730e044b70ac5f77bb22ac834b5\transformed\cardview-1.0.0\res
+com.workprofile.launcher.app-jetified-profileinstaller-1.4.0-4 C:\Users\ASUS\.gradle\caches\8.12\transforms\30b1f5e6d118b9cf9fb71a13d9dae8e8\transformed\jetified-profileinstaller-1.4.0\res
+com.workprofile.launcher.app-jetified-appcompat-resources-1.7.0-5 C:\Users\ASUS\.gradle\caches\8.12\transforms\329242ecdf174d5369ccc7567acbc65e\transformed\jetified-appcompat-resources-1.7.0\res
+com.workprofile.launcher.app-jetified-startup-runtime-1.1.1-6 C:\Users\ASUS\.gradle\caches\8.12\transforms\34df11ce7a14d0de16744f7c3d68053c\transformed\jetified-startup-runtime-1.1.1\res
+com.workprofile.launcher.app-coordinatorlayout-1.1.0-7 C:\Users\ASUS\.gradle\caches\8.12\transforms\4233e4507a34f2fe9a286cc065be6632\transformed\coordinatorlayout-1.1.0\res
+com.workprofile.launcher.app-jetified-activity-1.8.0-8 C:\Users\ASUS\.gradle\caches\8.12\transforms\440a0fe4129883e906cd4abc35cfc38c\transformed\jetified-activity-1.8.0\res
+com.workprofile.launcher.app-appcompat-1.7.0-9 C:\Users\ASUS\.gradle\caches\8.12\transforms\4e2cb9228e04a966ebd1eb28c6665c9e\transformed\appcompat-1.7.0\res
+com.workprofile.launcher.app-lifecycle-livedata-2.6.2-10 C:\Users\ASUS\.gradle\caches\8.12\transforms\50ebf77f3b5bd38f98bf40cd4f625684\transformed\lifecycle-livedata-2.6.2\res
+com.workprofile.launcher.app-lifecycle-viewmodel-2.6.2-11 C:\Users\ASUS\.gradle\caches\8.12\transforms\5eb9a1edba5e2745385c09a62faf8931\transformed\lifecycle-viewmodel-2.6.2\res
+com.workprofile.launcher.app-core-1.15.0-12 C:\Users\ASUS\.gradle\caches\8.12\transforms\6b28e0fb86b9e5abe3607699ef96cfcc\transformed\core-1.15.0\res
+com.workprofile.launcher.app-jetified-emoji2-views-helper-1.3.0-13 C:\Users\ASUS\.gradle\caches\8.12\transforms\71c3ad530145b4d7b493d13a76e4fa01\transformed\jetified-emoji2-views-helper-1.3.0\res
+com.workprofile.launcher.app-jetified-annotation-experimental-1.4.1-14 C:\Users\ASUS\.gradle\caches\8.12\transforms\87983a34707d1aa6bd0f6809ffb45b09\transformed\jetified-annotation-experimental-1.4.1\res
+com.workprofile.launcher.app-constraintlayout-2.2.1-15 C:\Users\ASUS\.gradle\caches\8.12\transforms\966e272d517daf517d0dbabd47521890\transformed\constraintlayout-2.2.1\res
+com.workprofile.launcher.app-jetified-tracing-1.2.0-16 C:\Users\ASUS\.gradle\caches\8.12\transforms\a8d42b9a033c71502387353c70ac5ada\transformed\jetified-tracing-1.2.0\res
+com.workprofile.launcher.app-lifecycle-livedata-core-2.6.2-17 C:\Users\ASUS\.gradle\caches\8.12\transforms\ab72b777fdbea17be5dc43bf9d78fe74\transformed\lifecycle-livedata-core-2.6.2\res
+com.workprofile.launcher.app-jetified-lifecycle-process-2.6.2-18 C:\Users\ASUS\.gradle\caches\8.12\transforms\adf01ae3c881e58ed1efd231e93323be\transformed\jetified-lifecycle-process-2.6.2\res
+com.workprofile.launcher.app-jetified-customview-poolingcontainer-1.0.0-19 C:\Users\ASUS\.gradle\caches\8.12\transforms\bda5a99ff3ed34746b87e288827fe693\transformed\jetified-customview-poolingcontainer-1.0.0\res
+com.workprofile.launcher.app-transition-1.5.0-20 C:\Users\ASUS\.gradle\caches\8.12\transforms\ca3966232df70580c55158e5a7ea0e60\transformed\transition-1.5.0\res
+com.workprofile.launcher.app-jetified-savedstate-1.2.1-21 C:\Users\ASUS\.gradle\caches\8.12\transforms\ca9c8157578e11870b9bce33eb00f18a\transformed\jetified-savedstate-1.2.1\res
+com.workprofile.launcher.app-fragment-1.5.4-22 C:\Users\ASUS\.gradle\caches\8.12\transforms\ccce2fe9c4c0a3b40ed1ff88ca17d712\transformed\fragment-1.5.4\res
+com.workprofile.launcher.app-recyclerview-1.4.0-23 C:\Users\ASUS\.gradle\caches\8.12\transforms\e5a0081d35e6fa62942a15191d8e1bb6\transformed\recyclerview-1.4.0\res
+com.workprofile.launcher.app-jetified-lifecycle-viewmodel-savedstate-2.6.2-24 C:\Users\ASUS\.gradle\caches\8.12\transforms\e82e9e1dded28ffcd5e599fea08cfa63\transformed\jetified-lifecycle-viewmodel-savedstate-2.6.2\res
+com.workprofile.launcher.app-drawerlayout-1.1.1-25 C:\Users\ASUS\.gradle\caches\8.12\transforms\f555ff0b1f54100717adf7cdc50eb4b8\transformed\drawerlayout-1.1.1\res
+com.workprofile.launcher.app-jetified-emoji2-1.3.0-26 C:\Users\ASUS\.gradle\caches\8.12\transforms\f797d1e06c49dc6f0242f55a43d0f7a4\transformed\jetified-emoji2-1.3.0\res
+com.workprofile.launcher.app-jetified-viewpager2-1.1.0-beta02-27 C:\Users\ASUS\.gradle\caches\8.12\transforms\faecb7d5e8ecacb1b53991838983fef4\transformed\jetified-viewpager2-1.1.0-beta02\res
+com.workprofile.launcher.app-core-runtime-2.2.0-28 C:\Users\ASUS\.gradle\caches\8.12\transforms\feca3555c6c5fd0f10f340efa0d15fa4\transformed\core-runtime-2.2.0\res
+com.workprofile.launcher.app-pngs-29 D:\ownAndriod app\app\build\generated\res\pngs\release
+com.workprofile.launcher.app-resValues-30 D:\ownAndriod app\app\build\generated\res\resValues\release
+com.workprofile.launcher.app-packageReleaseResources-31 D:\ownAndriod app\app\build\intermediates\incremental\release\packageReleaseResources\merged.dir
+com.workprofile.launcher.app-packageReleaseResources-32 D:\ownAndriod app\app\build\intermediates\incremental\release\packageReleaseResources\stripped.dir
+com.workprofile.launcher.app-release-33 D:\ownAndriod app\app\build\intermediates\merged_res\release\mergeReleaseResources
+com.workprofile.launcher.app-main-34 D:\ownAndriod app\app\src\main\res
+com.workprofile.launcher.app-release-35 D:\ownAndriod app\app\src\release\res

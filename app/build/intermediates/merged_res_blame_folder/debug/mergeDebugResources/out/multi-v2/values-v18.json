@@ -1,0 +1,19 @@
+{
+    "logs": [
+        {
+            "outputFile": "com.workprofile.launcher.app-mergeDebugResources-31:/values-v18/values-v18.xml",
+            "map": [
+                {
+                    "source": "C:\\Users\\ASUS\\.gradle\\caches\\8.12\\transforms\\4e2cb9228e04a966ebd1eb28c6665c9e\\transformed\\appcompat-1.7.0\\res\\values-v18\\values-v18.xml",
+                    "from": {
+                        "startLines": "2",
+                        "startColumns": "4",
+                        "startOffsets": "55",
+                        "endColumns": "48",
+                        "endOffsets": "99"
+                    }
+                }
+            ]
+        }
+    ]
+}

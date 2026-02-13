@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">My Notes</string>
+    <string name="sandbox_title">Sandbox</string>
+    <string name="no_apps">No apps found</string>
+    <string name="provision_prompt">Setting up secure space…</string>
+    <string name="profile_not_available">Work Profile not available</string>
+</resources>
