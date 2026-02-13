@@ -77,15 +77,16 @@ class PasswordManager(private val context: Context) {
             val other = um.userProfiles.find { it != self } ?: return
             
             val intent = Intent(MyDeviceAdminReceiver.ACTION_SANDBOX_COMMAND).apply {
+                setClass(context, ProfileControlActivity::class.java)
                 addCategory(Intent.CATEGORY_DEFAULT)
-                putExtra("command", "sync_password")
-                putExtra("pass_hash", hash)
-                putExtra("sec_question", question)
-                putExtra("sec_answer_hash", answerHash)
+                putExtra(ProfileControlActivity.EXTRA_COMMAND, ProfileControlActivity.CMD_SYNC_PASSWORD)
+                putExtra(ProfileControlActivity.EXTRA_PASS_HASH, hash)
+                putExtra(ProfileControlActivity.EXTRA_SEC_QUESTION, question)
+                putExtra(ProfileControlActivity.EXTRA_SEC_ANSWER_HASH, answerHash)
                 addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_NO_ANIMATION)
             }
-            context.startActivity(intent)
-            Log.i(TAG, "Sync signal sent to other profile")
+            IntentHelper.startActivityAsUser(context, intent, other)
+            Log.i(TAG, "Sync signal sent to $other")
         } catch (e: Exception) { Log.e(TAG, "Sync failed: ${e.message}") }
     }
 

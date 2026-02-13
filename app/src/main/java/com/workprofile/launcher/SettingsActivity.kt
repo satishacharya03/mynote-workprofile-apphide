@@ -127,6 +127,7 @@ class SettingsActivity : AppCompatActivity() {
             if (other == null) return
 
             val intent = Intent(MyDeviceAdminReceiver.ACTION_SANDBOX_COMMAND).apply {
+                setClass(this@SettingsActivity, ProfileControlActivity::class.java)
                 addCategory(Intent.CATEGORY_DEFAULT)
                 putExtra(ProfileControlActivity.EXTRA_COMMAND, ProfileControlActivity.CMD_SYNC_SECRET_CODE)
                 putExtra(ProfileControlActivity.EXTRA_SECRET_CODE, code)

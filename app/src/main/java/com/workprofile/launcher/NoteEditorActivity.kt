@@ -169,16 +169,17 @@ class NoteEditorActivity : AppCompatActivity() {
             val other = um.userProfiles.find { it != self } ?: return
             
             val intent = Intent(MyDeviceAdminReceiver.ACTION_SANDBOX_COMMAND).apply {
+                setClass(this@NoteEditorActivity, ProfileControlActivity::class.java)
                 addCategory(Intent.CATEGORY_DEFAULT)
-                putExtra("command", "sync_notes")
+                putExtra(ProfileControlActivity.EXTRA_COMMAND, ProfileControlActivity.CMD_SYNC_NOTES)
                 putExtra("note_id", id)
                 putExtra("note_title", title)
                 putExtra("note_content", content)
                 putExtra("note_deleted", deleted)
                 addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_NO_ANIMATION)
             }
-            startActivity(intent)
-            Log.i("NoteEditor", "Syncing note $id to other profile")
+            IntentHelper.startActivityAsUser(this, intent, other)
+            Log.i("NoteEditor", "Syncing note $id to $other")
         } catch (e: Exception) { Log.e("NoteEditor", "Sync failed: ${e.message}") }
     }
 

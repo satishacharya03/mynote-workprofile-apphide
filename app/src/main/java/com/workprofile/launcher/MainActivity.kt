@@ -89,8 +89,9 @@ class MainActivity : AppCompatActivity() {
             // Try cross-profile intent with app list
             try {
                 val intent = Intent(MyDeviceAdminReceiver.ACTION_SANDBOX_COMMAND).apply {
+                    setClass(this@MainActivity, ProfileControlActivity::class.java)
                     addCategory(Intent.CATEGORY_DEFAULT)
-                    putExtra(ProfileControlActivity.EXTRA_COMMAND, "hide")
+                    putExtra(ProfileControlActivity.EXTRA_COMMAND, ProfileControlActivity.CMD_HIDE)
                     putStringArrayListExtra(ProfileControlActivity.EXTRA_APP_LIST, ArrayList(sandboxApps.toList()))
                     addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_NO_ANIMATION)
                 }
@@ -147,8 +148,9 @@ class MainActivity : AppCompatActivity() {
             }
             
             val intent = Intent(MyDeviceAdminReceiver.ACTION_SANDBOX_COMMAND).apply {
+                setClass(this@MainActivity, ProfileControlActivity::class.java)
                 addCategory(Intent.CATEGORY_DEFAULT)
-                putExtra("command", "sync_notes")
+                putExtra(ProfileControlActivity.EXTRA_COMMAND, ProfileControlActivity.CMD_SYNC_NOTES)
                 putExtra("note_id", id)
                 putExtra("note_title", title)
                 putExtra("note_content", content)

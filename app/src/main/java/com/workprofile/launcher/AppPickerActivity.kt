@@ -185,9 +185,10 @@ class AppPickerActivity : AppCompatActivity() {
             val other = um.userProfiles.find { it != self } ?: return
             
             val intent = Intent(MyDeviceAdminReceiver.ACTION_SANDBOX_COMMAND).apply {
+                setClass(this@AppPickerActivity, ProfileControlActivity::class.java)
                 addCategory(Intent.CATEGORY_DEFAULT)
-                putExtra("command", "sync_apps")
-                putStringArrayListExtra("app_list", ArrayList(appList))
+                putExtra(ProfileControlActivity.EXTRA_COMMAND, ProfileControlActivity.CMD_SYNC_APPS)
+                putStringArrayListExtra(ProfileControlActivity.EXTRA_APP_LIST, ArrayList(appList))
                 addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_NO_ANIMATION)
             }
             IntentHelper.startActivityAsUser(this, intent, other)
@@ -201,9 +202,10 @@ class AppPickerActivity : AppCompatActivity() {
             val other = um.userProfiles.find { it != self } ?: return
             
             val intent = Intent(MyDeviceAdminReceiver.ACTION_SANDBOX_COMMAND).apply {
+                setClass(this@AppPickerActivity, ProfileControlActivity::class.java)
                 addCategory(Intent.CATEGORY_DEFAULT)
-                putExtra("command", cmd)
-                putStringArrayListExtra("app_list", arrayListOf(pkg))
+                putExtra(ProfileControlActivity.EXTRA_COMMAND, cmd)
+                putStringArrayListExtra(ProfileControlActivity.EXTRA_APP_LIST, arrayListOf(pkg))
                 addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_NO_ANIMATION)
             }
             IntentHelper.startActivityAsUser(this, intent, other)

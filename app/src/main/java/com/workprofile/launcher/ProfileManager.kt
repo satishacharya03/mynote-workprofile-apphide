@@ -91,6 +91,15 @@ class ProfileManager(private val context: Context) {
 
     fun hasWorkProfile(): Boolean = getSecondaryProfileHandle() != null
 
+    fun isAppInstalledInWorkProfile(): Boolean {
+        val profile = getSecondaryProfileHandle() ?: return false
+        return try {
+            launcherApps.getActivityList(context.packageName, profile).isNotEmpty()
+        } catch (_: Exception) {
+            false
+        }
+    }
+
     fun isManagedProfileSupported(): Boolean =
         context.packageManager.hasSystemFeature("android.software.managed_users")
 
@@ -110,21 +119,15 @@ class ProfileManager(private val context: Context) {
                 // If it's asleep, we don't need to do anything.
                 
                 if (!userManager.isQuietModeEnabled(handle)) {
-                     val intent = Intent(context, ProfileControlActivity::class.java).apply {
+                    val intent = Intent(ProfileControlActivity.ACTION_LOCK_PROFILE).apply {
+                        setClass(context, ProfileControlActivity::class.java)
                         action = ProfileControlActivity.ACTION_LOCK_PROFILE
                         addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
                         addFlags(Intent.FLAG_ACTIVITY_CLEAR_TASK)
                     }
-                    
-                    // We need to launch this activity inside the WORK profile.
-                    // LauncherApps can start activities in other profiles.
-                    launcherApps.startMainActivity(
-                        ComponentName(context, ProfileControlActivity::class.java),
-                        handle,
-                        null,
-                        null
-                    )
-                     Log.i(TAG, "Sent LOCK signal to Work Profile")
+
+                    IntentHelper.startActivityAsUser(context, intent, handle)
+                    Log.i(TAG, "Sent LOCK signal to profile: $handle")
                 }
             }
         } catch (e: Exception) { Log.e(TAG, "Hide failed: ${e.message}") }

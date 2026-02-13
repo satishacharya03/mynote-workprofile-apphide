@@ -116,6 +116,7 @@ class SandboxActivity : AppCompatActivity() {
         // Try cross-profile intent with extras first, explicit targeting
         try {
             val intent = Intent(MyDeviceAdminReceiver.ACTION_SANDBOX_COMMAND).apply {
+                setClass(this@SandboxActivity, ProfileControlActivity::class.java)
                 addCategory(Intent.CATEGORY_DEFAULT)
                 putExtra(ProfileControlActivity.EXTRA_COMMAND, cmd)
                 putStringArrayListExtra(ProfileControlActivity.EXTRA_APP_LIST, ArrayList(apps))

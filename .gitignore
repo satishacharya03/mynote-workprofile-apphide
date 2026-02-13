@@ -1,0 +1,34 @@
+# Android
+*.apk
+*.ap_
+*.dex
+*.class
+bin/
+gen/
+.gradle/
+build/
+/.idea/
+.DS_Store
+*.log
+*.swp
+*.iml
+app/build/
+
+# Local configuration file (sdk path, etc)
+local.properties
+
+# Gradle files
+.gradle
+gradle-wrapper.jar
+
+# Android Studio
+.idea/
+*.iml
+.classpath
+.project
+.settings/
+
+# Build artifacts
+target/
+*.jar
+*.war
