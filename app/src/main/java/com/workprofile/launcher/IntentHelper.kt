@@ -14,35 +14,59 @@ object IntentHelper {
      * This is required because the API is hidden (@hide).
      */
     fun startActivityAsUser(context: Context, intent: Intent, user: UserHandle) {
-        // Signature used on many builds: startActivityAsUser(Intent, UserHandle)
-        runCatching {
-            val method = context.javaClass.getMethod(
-                "startActivityAsUser",
-                Intent::class.java,
-                UserHandle::class.java
-            )
-            method.invoke(context, intent, user)
-            Log.d(TAG, "Launched activity as user (2 args): $user")
-            return
-        }.onFailure {
-            Log.w(TAG, "2-arg startActivityAsUser unavailable: ${it.message}")
-        }
+        if (tryInvokeTwoArg(context, intent, user)) return
+        if (tryInvokeThreeArg(context, intent, user)) return
+        throw IllegalStateException("Unable to call startActivityAsUser for $user")
+    }
 
-        // Alternate signature used on some builds: startActivityAsUser(Intent, Bundle, UserHandle)
-        runCatching {
-            val method = context.javaClass.getMethod(
+    private fun tryInvokeTwoArg(context: Context, intent: Intent, user: UserHandle): Boolean {
+        return runCatching {
+            findMethod(context, "startActivityAsUser", Intent::class.java, UserHandle::class.java)
+                ?.invoke(context, intent, user)
+                ?: error("Method startActivityAsUser(Intent, UserHandle) not found")
+            Log.d(TAG, "Launched activity as user (2 args): $user")
+            true
+        }.getOrElse {
+            Log.w(TAG, "2-arg startActivityAsUser unavailable: ${it.message}")
+            false
+        }
+    }
+
+    private fun tryInvokeThreeArg(context: Context, intent: Intent, user: UserHandle): Boolean {
+        return runCatching {
+            findMethod(
+                context,
                 "startActivityAsUser",
                 Intent::class.java,
                 Bundle::class.java,
                 UserHandle::class.java
-            )
-            method.invoke(context, intent, null, user)
+            )?.invoke(context, intent, null, user)
+                ?: error("Method startActivityAsUser(Intent, Bundle, UserHandle) not found")
             Log.d(TAG, "Launched activity as user (3 args): $user")
-            return
-        }.onFailure {
+            true
+        }.getOrElse {
             Log.e(TAG, "3-arg startActivityAsUser unavailable: ${it.message}")
+            false
         }
+    }
 
-        throw IllegalStateException("Unable to start activity as user $user")
+    private fun findMethod(context: Context, name: String, vararg parameterTypes: Class<*>): java.lang.reflect.Method? {
+        var type: Class<*>? = context.javaClass
+        while (type != null) {
+            try {
+                val method = type.getMethod(name, *parameterTypes)
+                method.isAccessible = true
+                return method
+            } catch (_: NoSuchMethodException) {
+            }
+            try {
+                val method = type.getDeclaredMethod(name, *parameterTypes)
+                method.isAccessible = true
+                return method
+            } catch (_: NoSuchMethodException) {
+            }
+            type = type.superclass
+        }
+        return null
     }
 }

@@ -8,314 +8,230 @@ import android.os.Bundle
 import android.util.Log
 
 /**
- * ProfileControlActivity - Runs INSIDE the Work Profile.
- *
- * Receives commands via:
- * 1. Cross-profile intent (ACTION_SANDBOX_COMMAND) with extras — preferred, carries app list
- * 2. Activity-alias (ProfileControlHide/Unhide) — fallback without extras
- *
- * Only hides/unhides the SPECIFIC apps passed in the intent extras.
- * Play Store, Play Services, and system apps are NEVER touched.
+ * Runs inside each profile and executes sandbox commands.
+ * Personal profile sends commands to work profile through CrossProfileBridge.
  */
 class ProfileControlActivity : Activity() {
 
     companion object {
         const val TAG = "ProfileControl"
-        const val ACTION_LOCK_PROFILE = "com.workprofile.launcher.LOCK_PROFILE"
-        const val EXTRA_COMMAND = "command"          // "hide" or "unhide"
-        const val EXTRA_APP_LIST = "app_list"        // ArrayList<String> of package names
-        const val CMD_HIDE = "hide"
-        const val CMD_UNHIDE = "unhide"
-        // New stealth commands
-        const val CMD_HIDE_ICON = "hide_icon"
-        const val CMD_UNHIDE_ICON = "unhide_icon"
-        
-        const val CMD_INSTALL = "install"
-        const val CMD_SYNC_PASSWORD = "sync_password"
-        const val CMD_SYNC_SECRET_CODE = "sync_secret_code"
-        const val CMD_SYNC_APPS = "sync_apps"
-        const val CMD_SYNC_NOTES = "sync_notes"
 
-        // Extras for password sync
-        const val EXTRA_PASS_HASH = "pass_hash"
-        const val EXTRA_SECRET_CODE = "secret_code"
-        const val EXTRA_SEC_QUESTION = "sec_question"
-        const val EXTRA_SEC_ANSWER_HASH = "sec_answer_hash"
+        // Compatibility aliases for existing callers.
+        const val ACTION_LOCK_PROFILE = SandboxContract.ACTION_LOCK_PROFILE
+        const val EXTRA_COMMAND = SandboxContract.EXTRA_COMMAND
+        const val EXTRA_APP_LIST = SandboxContract.EXTRA_APP_LIST
+        const val EXTRA_PASS_HASH = SandboxContract.EXTRA_PASS_HASH
+        const val EXTRA_SECRET_CODE = SandboxContract.EXTRA_SECRET_CODE
+        const val EXTRA_SEC_QUESTION = SandboxContract.EXTRA_SEC_QUESTION
+        const val EXTRA_SEC_ANSWER_HASH = SandboxContract.EXTRA_SEC_ANSWER_HASH
 
-        // SharedPrefs key to cache the app list in the work profile
-        private const val PREF_NAME = "profile_control_cache"
-        private const val KEY_CACHED_APPS = "cached_sandbox_apps"
-        private const val KEY_FILTER_SETUP = "cross_profile_filter_done"
+        const val CMD_HIDE = SandboxContract.CMD_HIDE
+        const val CMD_UNHIDE = SandboxContract.CMD_UNHIDE
+        const val CMD_INSTALL = SandboxContract.CMD_INSTALL
+        const val CMD_LOCK_PROFILE = SandboxContract.CMD_LOCK_PROFILE
+        const val CMD_SYNC_PASSWORD = SandboxContract.CMD_SYNC_PASSWORD
+        const val CMD_SYNC_SECRET_CODE = SandboxContract.CMD_SYNC_SECRET_CODE
+        const val CMD_SYNC_APPS = SandboxContract.CMD_SYNC_APPS
+        const val CMD_SYNC_NOTES = SandboxContract.CMD_SYNC_NOTES
     }
+
+    private data class CommandRequest(
+        val command: String,
+        val apps: List<String>
+    )
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        ensureCrossProfileFilterIfOwner()
 
-        // Ensure cross-profile filter is set up
-        ensureCrossProfileFilter()
-
-        // Determine command and app list
-        val command: String?
-        val appList: List<String>?
-
-        if (intent?.action == ACTION_LOCK_PROFILE) {
-            lockProfile()
+        val request = parseRequest(intent)
+        if (request == null) {
+            Log.w(TAG, "No valid command request")
             finish()
             return
         }
 
-        if (intent?.action == MyDeviceAdminReceiver.ACTION_SANDBOX_COMMAND) {
-            // Cross-profile intent with extras — preferred path
-            command = intent.getStringExtra(EXTRA_COMMAND)
-            appList = intent.getStringArrayListExtra(EXTRA_APP_LIST)
-            Log.i(TAG, "Cross-profile command: $command, apps: ${appList?.size ?: 0}")
-
-            // Cache the list for future alias-based fallback calls
-            if (appList != null && appList.isNotEmpty()) {
-                cacheAppList(appList)
+        when (request.command) {
+            CMD_HIDE -> runAdminAppCommand(request.apps) { setAppsHidden(it, true) }
+            CMD_UNHIDE -> runAdminAppCommand(request.apps) { setAppsHidden(it, false) }
+            CMD_INSTALL -> runAdminAppCommand(request.apps) {
+                installApps(it)
+                setAppsHidden(it, true)
             }
-
-            // Handle Secret Code Sync
-            if (command == CMD_SYNC_SECRET_CODE) {
-                val code = intent.getStringExtra(EXTRA_SECRET_CODE)
-                if (code != null) {
-                    getSharedPreferences("work_profile_prefs", Context.MODE_PRIVATE)
-                        .edit().putString("secret_code", code).apply()
-                    Log.i(TAG, "Secret code synced: $code")
-                }
-                finish()
-                return
-            }
-            
-            // Handle Password Sync
-            if (command == CMD_SYNC_PASSWORD) {
-                syncPassword(
-                    intent.getStringExtra(EXTRA_PASS_HASH),
-                    intent.getStringExtra(EXTRA_SEC_QUESTION),
-                    intent.getStringExtra(EXTRA_SEC_ANSWER_HASH)
-                )
-                finish()
-                return
-            }
-
-            // Handle App List Sync
-            if (command == CMD_SYNC_APPS) {
-                if (appList != null) {
-                    val sandboxPrefs = getSharedPreferences("sandbox_apps", Context.MODE_PRIVATE)
-                    sandboxPrefs.edit().putStringSet("selected_apps", appList.toSet()).apply()
-                    Log.i(TAG, "Sandbox app list synced to Work Profile")
-                }
-                finish()
-                return
-            }
-            
-            // Handle Notes Sync
-            if (command == CMD_SYNC_NOTES) {
-                val syncedNoteId = intent.getLongExtra("note_id", -1)
-                val title = intent.getStringExtra("note_title") ?: ""
-                val content = intent.getStringExtra("note_content") ?: ""
-                val deleted = intent.getBooleanExtra("note_deleted", false)
-                syncNote(syncedNoteId, title, content, deleted)
-                finish()
-                return
-            }
-        } else {
-            // Activity-alias fallback — no extras, read from cache
-            val alias = intent.component?.className ?: ""
-            command = when {
-                alias.endsWith("ProfileControlHide") -> CMD_HIDE
-                alias.endsWith("ProfileControlUnhide") -> CMD_UNHIDE
-                else -> null
-            }
-            appList = getCachedAppList()
-            Log.i(TAG, "Alias command: $command, cached apps: ${appList?.size ?: 0}")
-        }
-
-        // Execute
-        if (command != null) {
-            // Sync commands can run anywhere (Personal or Work)
-            if (command.startsWith("sync_")) {
-                 Log.d(TAG, "Sync command handled: $command")
-            } 
-            // Admin commands require Profile Owner status
-            else if (appList != null && appList.isNotEmpty()) {
-                 val dpm = getSystemService(Context.DEVICE_POLICY_SERVICE) as DevicePolicyManager
-                 if (dpm.isProfileOwnerApp(packageName)) {
-                    when (command) {
-                        CMD_HIDE -> setAppsHidden(appList, true)
-                        CMD_UNHIDE -> setAppsHidden(appList, false)
-                        CMD_HIDE_ICON -> setAppIconsHidden(appList, true)
-                        CMD_UNHIDE_ICON -> setAppIconsHidden(appList, false)
-                        CMD_INSTALL -> {
-                            installApps(appList)
-                            setAppsHidden(appList, true) // Hide immediately after install
-                        }
-                    }
-                 } else {
-                     Log.e(TAG, "Ignored $command: Not Profile Owner")
-                 }
-            }
-        } else {
-            Log.w(TAG, "No command or empty app list — doing nothing (safe)")
+            CMD_LOCK_PROFILE -> lockProfile()
+            CMD_SYNC_PASSWORD -> syncPassword(
+                intent.getStringExtra(EXTRA_PASS_HASH),
+                intent.getStringExtra(EXTRA_SEC_QUESTION),
+                intent.getStringExtra(EXTRA_SEC_ANSWER_HASH)
+            )
+            CMD_SYNC_SECRET_CODE -> syncSecretCode(intent.getStringExtra(EXTRA_SECRET_CODE))
+            CMD_SYNC_APPS -> syncAppList(request.apps)
+            CMD_SYNC_NOTES -> syncNote(
+                intent.getLongExtra(SandboxContract.EXTRA_NOTE_ID, -1L),
+                intent.getStringExtra(SandboxContract.EXTRA_NOTE_TITLE).orEmpty(),
+                intent.getStringExtra(SandboxContract.EXTRA_NOTE_CONTENT).orEmpty(),
+                intent.getBooleanExtra(SandboxContract.EXTRA_NOTE_DELETED, false)
+            )
+            else -> Log.w(TAG, "Unknown command: ${request.command}")
         }
 
         finish()
     }
 
-    /**
-     * Hide or unhide ONLY the specified apps.
-     * System-critical apps (Play Store, Play Services etc.) are NEVER touched.
-     */
-    private fun setAppsHidden(apps: List<String>, hidden: Boolean) {
-        val dpm = getSystemService(Context.DEVICE_POLICY_SERVICE) as DevicePolicyManager
-        val admin = MyDeviceAdminReceiver.getComponentName(this)
-        val pm = packageManager
-        
-        if (!dpm.isProfileOwnerApp(packageName)) {
-            Log.e(TAG, "Not Profile Owner — cannot modify app visibility")
+    private fun parseRequest(sourceIntent: Intent?): CommandRequest? {
+        if (sourceIntent == null) return null
+
+        if (sourceIntent.action == ACTION_LOCK_PROFILE) {
+            return CommandRequest(CMD_LOCK_PROFILE, emptyList())
+        }
+
+        if (sourceIntent.action == SandboxContract.ACTION_SANDBOX_COMMAND) {
+            val command = sourceIntent.getStringExtra(EXTRA_COMMAND) ?: return null
+            val payloadApps = sourceIntent.getStringArrayListExtra(EXTRA_APP_LIST)
+                ?.map { it.trim() }
+                ?.filter { it.isNotEmpty() }
+                .orEmpty()
+
+            if (payloadApps.isNotEmpty()) {
+                cacheAppList(payloadApps)
+            }
+
+            val resolvedApps = if (payloadApps.isNotEmpty()) payloadApps else getCachedAppList()
+            return CommandRequest(command, resolvedApps)
+        }
+
+        // Launcher alias fallback path.
+        val alias = sourceIntent.component?.className.orEmpty()
+        val command = when {
+            alias.endsWith("ProfileControlHide") -> CMD_HIDE
+            alias.endsWith("ProfileControlUnhide") -> CMD_UNHIDE
+            alias.endsWith("ProfileControlLock") -> CMD_LOCK_PROFILE
+            else -> null
+        } ?: return null
+
+        return CommandRequest(command, getCachedAppList())
+    }
+
+    private fun runAdminAppCommand(apps: List<String>, action: (List<String>) -> Unit) {
+        if (apps.isEmpty()) {
+            Log.w(TAG, "Command skipped: empty app list")
             return
         }
 
-        // Stealth: Hide our own launcher icon in the Work Profile
-        try {
-            val launcherComponent = android.content.ComponentName(this, MainActivity::class.java)
-            pm.setComponentEnabledSetting(
-                launcherComponent,
-                android.content.pm.PackageManager.COMPONENT_ENABLED_STATE_DISABLED,
-                android.content.pm.PackageManager.DONT_KILL_APP
-            )
-        } catch (e: Exception) {}
+        val dpm = getSystemService(Context.DEVICE_POLICY_SERVICE) as DevicePolicyManager
+        if (!dpm.isProfileOwnerApp(packageName)) {
+            Log.e(TAG, "Command rejected: app is not profile owner in this profile")
+            return
+        }
+
+        action(apps)
+    }
+
+    private fun setAppsHidden(apps: List<String>, hidden: Boolean) {
+        val dpm = getSystemService(Context.DEVICE_POLICY_SERVICE) as DevicePolicyManager
+        val admin = MyDeviceAdminReceiver.getComponentName(this)
 
         var changed = 0
-        for (pkg in apps) {
+        for (pkg in apps.distinct()) {
             if (MyDeviceAdminReceiver.shouldNeverHide(pkg, packageName)) continue
-            try {
-                val currentlyHidden = dpm.isApplicationHidden(admin, pkg)
-                if (currentlyHidden != hidden) {
+
+            runCatching {
+                val before = dpm.isApplicationHidden(admin, pkg)
+                if (before != hidden) {
                     dpm.setApplicationHidden(admin, pkg, hidden)
                     changed++
                 }
-            } catch (e: Exception) { Log.w(TAG, "Failed for $pkg: ${e.message}") }
-        }
-        Log.i(TAG, "Set hidden=$hidden for $changed apps")
-    }
-
-    /**
-     * Stealth Mode: Hide/Show ONLY the app icon (Launcher Activity).
-     * The app package remains ENABLED so it can run.
-     */
-    private fun setAppIconsHidden(apps: List<String>, hidden: Boolean) {
-        val pm = packageManager
-        var changed = 0
-        
-        val state = if (hidden) 
-            android.content.pm.PackageManager.COMPONENT_ENABLED_STATE_DISABLED 
-        else 
-            android.content.pm.PackageManager.COMPONENT_ENABLED_STATE_ENABLED
-
-        for (pkg in apps) {
-            if (MyDeviceAdminReceiver.shouldNeverHide(pkg, packageName)) continue
-            
-            try {
-                // Find the main launcher activity for this package
-                val intent = Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER).setPackage(pkg)
-                val resolveInfo = pm.queryIntentActivities(intent, 0).firstOrNull()
-                
-                if (resolveInfo != null && resolveInfo.activityInfo != null) {
-                    val componentName = android.content.ComponentName(pkg, resolveInfo.activityInfo.name)
-                    pm.setComponentEnabledSetting(componentName, state, android.content.pm.PackageManager.DONT_KILL_APP)
-                    changed++
-                    Log.d(TAG, "Icon hidden=$hidden for $pkg")
-                } else {
-                    Log.w(TAG, "No launcher activity found for $pkg")
-                }
-            } catch (e: Exception) {
-                Log.w(TAG, "Failed to toggle icon for $pkg: ${e.message}")
+            }.onFailure {
+                Log.w(TAG, "Failed hidden=$hidden for $pkg: ${it.message}")
             }
         }
-        Log.i(TAG, "Stealth mode (icon hidden=$hidden) applied to $changed apps")
+        Log.i(TAG, "Applied hidden=$hidden to $changed package(s)")
     }
 
-
-    /** Clone apps from the personal profile to the work profile */
     private fun installApps(apps: List<String>) {
         val dpm = getSystemService(Context.DEVICE_POLICY_SERVICE) as DevicePolicyManager
         val admin = MyDeviceAdminReceiver.getComponentName(this)
-        
+
         var installed = 0
-        for (pkg in apps) {
-            try {
-                if (dpm.installExistingPackage(admin, pkg)) {
-                    installed++
-                    Log.d(TAG, "Installed existing: $pkg")
-                }
-            } catch (e: Exception) { Log.w(TAG, "Install failed for $pkg: ${e.message}") }
-        }
-        Log.i(TAG, "Cloning complete: $installed installed")
-    }
+        for (pkg in apps.distinct()) {
+            if (MyDeviceAdminReceiver.shouldNeverHide(pkg, packageName)) continue
 
-    /** Sync password settings from personal profile */
-    private fun syncPassword(hash: String?, question: String?, answerHash: String?) {
-        if (hash == null || question == null || answerHash == null) return
-        
-        getSharedPreferences("sandbox_password_prefs", Context.MODE_PRIVATE)
-            .edit()
-            .putString("password_hash", hash)
-            .putString("security_question", question)
-            .putString("security_answer_hash", answerHash)
-            .apply()
-        Log.i(TAG, "Password settings synced to Work Profile")
-    }
-
-    /** Sync individual note data */
-    private fun syncNote(id: Long, title: String, content: String, deleted: Boolean) {
-        val db = NotesDbHelper(this)
-        try {
-            if (deleted) {
-                db.deleteNote(id)
-                Log.d(TAG, "Note deleted in sync: $id")
-            } else {
-                db.upsertNote(id, title, content)
-                Log.d(TAG, "Note upserted in sync: $id")
+            runCatching {
+                if (dpm.installExistingPackage(admin, pkg)) installed++
+            }.onFailure {
+                Log.w(TAG, "Install failed for $pkg: ${it.message}")
             }
-        } catch (e: Exception) { Log.e(TAG, "Note sync failed: ${e.message}") }
+        }
+        Log.i(TAG, "Installed $installed package(s) into managed profile")
     }
 
-    /** Save app list to work profile's SharedPreferences for alias-based fallback */
-    private fun cacheAppList(apps: List<String>) {
-        getSharedPreferences(PREF_NAME, Context.MODE_PRIVATE)
+    private fun syncPassword(hash: String?, question: String?, answerHash: String?) {
+        if (hash.isNullOrBlank() || question.isNullOrBlank() || answerHash.isNullOrBlank()) return
+
+        getSharedPreferences(SandboxContract.PREF_PASSWORD, Context.MODE_PRIVATE)
             .edit()
-            .putStringSet(KEY_CACHED_APPS, apps.toSet())
+            .putString(SandboxContract.KEY_PASSWORD_HASH, hash)
+            .putString(SandboxContract.KEY_SECURITY_QUESTION, question)
+            .putString(SandboxContract.KEY_SECURITY_ANSWER_HASH, answerHash)
             .apply()
     }
 
-    /** Read cached app list from work profile's SharedPreferences */
-    private fun getCachedAppList(): List<String>? {
-        val cached = getSharedPreferences(PREF_NAME, Context.MODE_PRIVATE)
-            .getStringSet(KEY_CACHED_APPS, null)
-        return cached?.toList()
+    private fun syncSecretCode(code: String?) {
+        if (code.isNullOrBlank()) return
+        getSharedPreferences(SandboxContract.PREF_WORK, Context.MODE_PRIVATE)
+            .edit()
+            .putString(SandboxContract.KEY_SECRET_CODE, code)
+            .apply()
     }
 
-    /** Ensure cross-profile intent filter is set up (idempotent) */
-    private fun ensureCrossProfileFilter() {
-        val prefs = getSharedPreferences(PREF_NAME, Context.MODE_PRIVATE)
-        if (!prefs.getBoolean(KEY_FILTER_SETUP, false)) {
-            MyDeviceAdminReceiver.setupCrossProfileFilter(this)
-            prefs.edit().putBoolean(KEY_FILTER_SETUP, true).apply()
-            Log.i(TAG, "Cross-profile filter initialized on first run")
+    private fun syncAppList(apps: List<String>) {
+        getSharedPreferences(SandboxContract.PREF_SANDBOX_APPS, Context.MODE_PRIVATE)
+            .edit()
+            .putStringSet(SandboxContract.KEY_SELECTED_APPS, apps.toSet())
+            .apply()
+        cacheAppList(apps)
+        Log.i(TAG, "Synced ${apps.size} sandbox app(s)")
+    }
+
+    private fun syncNote(id: Long, title: String, content: String, deleted: Boolean) {
+        if (id <= 0L) return
+        val db = NotesDbHelper(this)
+        runCatching {
+            if (deleted) db.deleteNote(id) else db.upsertNote(id, title, content)
+        }.onFailure {
+            Log.e(TAG, "Note sync failed: ${it.message}")
         }
     }
 
-    /** Put this profile into Quiet Mode (Lock) */
+    private fun cacheAppList(apps: List<String>) {
+        getSharedPreferences(SandboxContract.PREF_PROFILE_CACHE, Context.MODE_PRIVATE)
+            .edit()
+            .putStringSet(SandboxContract.KEY_CACHED_APPS, apps.toSet())
+            .apply()
+    }
+
+    private fun getCachedAppList(): List<String> {
+        return getSharedPreferences(SandboxContract.PREF_PROFILE_CACHE, Context.MODE_PRIVATE)
+            .getStringSet(SandboxContract.KEY_CACHED_APPS, emptySet())
+            ?.toList()
+            .orEmpty()
+    }
+
+    private fun ensureCrossProfileFilterIfOwner() {
+        val dpm = getSystemService(Context.DEVICE_POLICY_SERVICE) as DevicePolicyManager
+        if (!dpm.isProfileOwnerApp(packageName)) return
+
+        val prefs = getSharedPreferences(SandboxContract.PREF_PROFILE_CACHE, Context.MODE_PRIVATE)
+        if (prefs.getBoolean(SandboxContract.KEY_FILTER_SETUP, false)) return
+
+        MyDeviceAdminReceiver.setupCrossProfileFilter(this)
+        prefs.edit().putBoolean(SandboxContract.KEY_FILTER_SETUP, true).apply()
+    }
+
     private fun lockProfile() {
-        val um = getSystemService(Context.USER_SERVICE) as android.os.UserManager
-        try {
-            val myHandle = android.os.Process.myUserHandle()
-            // Requesting quiet mode on self (requires being profile owner)
-            um.requestQuietModeEnabled(true, myHandle)
-            Log.i(TAG, "Quiet mode enabled for work profile")
-        } catch (e: Exception) {
-            Log.e(TAG, "Failed to enabled quiet mode: ${e.message}")
+        val me = android.os.Process.myUserHandle()
+        if (!ProfileUsers.requestQuietMode(this, me, true)) {
+            Log.e(TAG, "Failed to lock profile")
         }
     }
 }
