@@ -1,4 +1,0 @@
-#Thu Feb 12 20:50:33 IST 2026
-base.0=D\:\\ownAndriod app\\app\\build\\intermediates\\dex\\release\\mergeDexRelease\\classes.dex
-path.0=classes.dex
-renamed.0=classes.dex
